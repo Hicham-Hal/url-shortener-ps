@@ -16,11 +16,13 @@ const urlSchema = new mongoose.Schema({
 }, { timestamps: true })
 
 urlSchema.set('toJSON', {
-    transform: (doc, ret) => {
+    transform: (doc, ret, options) => {
         ret.id = ret._id.toString()
         delete ret._id;
         delete ret.__v;
-        delete ret.accessCount;
+        if(!options.includeAccessCount){
+            delete ret.accessCount
+        }
         return ret
     }
 })

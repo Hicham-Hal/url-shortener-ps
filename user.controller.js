@@ -14,7 +14,7 @@ function randomAlphaNumeric(length = 8) {
 
 async function isValidUrl(str){
     try{
-        new URL(str);
+        new globalThis.URL(str);
         return true;
     }catch(err){
         return false
@@ -34,8 +34,8 @@ async function generateUniqueShortCode() {
 export const setShortUrl = async(req, res) => {
     const {url} = req.body;
     if(!url) return res.status(400).json({ message: 'You must provide a Url' })
-    if(!isValidUrl(url)) return res.status(400).json({ message: 'You must provide a valid URL' })
     try{
+        if(!await isValidUrl(url)) return res.status(400).json({ message: 'You must provide a valid URL' })
         const shortCode = await generateUniqueShortCode()
         const newUrl = new URL({
             url,
@@ -53,8 +53,8 @@ export const updateShortUrl = async(req, res) => {
     const { shortUrl } = req.params
     const {url} = req.body
     if(!url) return res.status(400).json({ message: 'You must provide a Url' })
-    if(!isValidUrl(url)) return res.status(400).json({ message: 'url is required' })
     try{
+        if(!await isValidUrl(url)) return res.status(400).json({ message: 'You must provide a valid url' })
         const urlBase = await URL.findOne({ shortCode: shortUrl })
         if(!urlBase) return res.status(404).json({ message: 'url not found' })
         urlBase.url = url;
@@ -98,8 +98,7 @@ export const getStats = async(req, res) => {
     try{
         const urlBase = await URL.findOne({ shortCode: shortUrl })
         if(!urlBase) return res.status(404).json({ message: 'url not found' })
-        const {__v, ...url} = urlBase.toObject()
-        return res.status(200).json(url)    
+        return res.status(200).json(urlBase.toJSON({ includeAccessCount: true }))    
     }catch(err){
         console.log(err)
         return res.status(500).json({ error: 'Something went wrong' })
