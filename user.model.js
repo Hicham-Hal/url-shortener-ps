@@ -15,6 +15,15 @@ const urlSchema = new mongoose.Schema({
     }
 }, { timestamps: true })
 
+urlSchema.set('toJSON', {
+    transform: (doc, ret) => {
+        ret.id = ret._id.toString()
+        delete ret._id;
+        delete ret.__v;
+        return ret
+    }
+})
+
 const URL = mongoose.model('url', urlSchema)
 
 export default URL

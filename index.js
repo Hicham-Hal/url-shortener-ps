@@ -8,8 +8,6 @@ const PORT = process.env.PORT || 3000
 app.use(e.json())
 app.use('/shorten', route)
 
-app.get('/:id')
-
 app.listen(PORT, () => {
     console.log(`The server is running on PORT: ${PORT}`)
     connectDB()
