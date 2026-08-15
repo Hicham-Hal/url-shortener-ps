@@ -25,15 +25,16 @@ async function generateUniqueShortCode() {
     let code;
     let exists = true;
     while(exists){
-        code = randomAlphaNumberic()
-        exists = await URL.exist({ shortCode: code })
+        code = randomAlphaNumeric()
+        exists = await URL.exists({ shortCode: code })
     }
     return code
 }
 
 export const setShortUrl = async(req, res) => {
     const {url} = req.body;
-    if(!isValidUrl(url)) return res.status(400).json({ message: 'You must provide a URL' })
+    if(!url) return res.status(400).json({ message: 'You must provide a Url' })
+    if(!isValidUrl(url)) return res.status(400).json({ message: 'You must provide a valid URL' })
     try{
         const shortCode = await generateUniqueShortCode()
         const newUrl = new URL({
@@ -41,8 +42,7 @@ export const setShortUrl = async(req, res) => {
             shortCode
         })
         await newUrl.save()
-        const {accessCount, ...urlData} = newUrl.toObject()
-        return res.status(201).json(urlData)
+        return res.status(201).json(newUrl)
     }catch(err){
         console.log(err)
         return res.status(500).json({ error: 'Something went wrong' })
@@ -52,14 +52,14 @@ export const setShortUrl = async(req, res) => {
 export const updateShortUrl = async(req, res) => {
     const { shortUrl } = req.params
     const {url} = req.body
+    if(!url) return res.status(400).json({ message: 'You must provide a Url' })
     if(!isValidUrl(url)) return res.status(400).json({ message: 'url is required' })
     try{
         const urlBase = await URL.findOne({ shortCode: shortUrl })
         if(!urlBase) return res.status(404).json({ message: 'url not found' })
         urlBase.url = url;
         await urlBase.save()
-        const {accessCount, ...urlData} = urlBase.toObject()
-        return res.status(200).json(urlData)
+        return res.status(200).json(urlBase)
     }catch(err){
         console.log(err)
         return res.status(500).json({ error: 'Something went wrong' })
@@ -69,7 +69,7 @@ export const updateShortUrl = async(req, res) => {
 export const getShortUrl = async(req, res) => {
     const {shortUrl} = req.params
     try{
-        const urlBase = await URL.findOne({ shortCode: shortUrl }).select('accessCount')
+        const urlBase = await URL.findOne({ shortCode: shortUrl })
         if(!urlBase) return res.status(404).json({ message: 'Url not found' })
         urlBase.accessCount += 1;
         await urlBase.save()
@@ -98,7 +98,8 @@ export const getStats = async(req, res) => {
     try{
         const urlBase = await URL.findOne({ shortCode: shortUrl })
         if(!urlBase) return res.status(404).json({ message: 'url not found' })
-        return res.status(200).json(urlBase)    
+        const {__v, ...url} = urlBase.toObject()
+        return res.status(200).json(url)    
     }catch(err){
         console.log(err)
         return res.status(500).json({ error: 'Something went wrong' })
