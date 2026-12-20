@@ -26,7 +26,7 @@ async function generateUniqueShortCode() {
     let exists = true;
     while(exists){
         code = randomAlphaNumeric()
-        exists = await URL.exists({ shortCode: code })
+        exists = await URL.exists(code)
     }
     return code
 }
@@ -37,12 +37,8 @@ export const setShortUrl = async(req, res) => {
     try{
         if(!await isValidUrl(url)) return res.status(400).json({ message: 'You must provide a valid URL' })
         const shortCode = await generateUniqueShortCode()
-        const newUrl = new URL({
-            url,
-            shortCode
-        })
-        await newUrl.save()
-        return res.status(201).json(newUrl)
+        const newUrl = await URL.create({ url, shortCode })
+        return res.status(201).json(URL.toJSON(newUrl))
     }catch(err){
         console.log(err)
         return res.status(500).json({ error: 'Something went wrong' })
@@ -55,11 +51,9 @@ export const updateShortUrl = async(req, res) => {
     if(!url) return res.status(400).json({ message: 'You must provide a Url' })
     try{
         if(!await isValidUrl(url)) return res.status(400).json({ message: 'You must provide a valid url' })
-        const urlBase = await URL.findOne({ shortCode: shortUrl })
+        const urlBase = await URL.updateUrl(shortUrl, url)
         if(!urlBase) return res.status(404).json({ message: 'url not found' })
-        urlBase.url = url;
-        await urlBase.save()
-        return res.status(200).json(urlBase)
+        return res.status(200).json(URL.toJSON(urlBase))
     }catch(err){
         console.log(err)
         return res.status(500).json({ error: 'Something went wrong' })
@@ -69,11 +63,9 @@ export const updateShortUrl = async(req, res) => {
 export const getShortUrl = async(req, res) => {
     const {shortUrl} = req.params
     try{
-        const urlBase = await URL.findOne({ shortCode: shortUrl })
+        const urlBase = await URL.incrementAccessCount(shortUrl)
         if(!urlBase) return res.status(404).json({ message: 'Url not found' })
-        urlBase.accessCount += 1;
-        await urlBase.save()
-        return res.status(200).json(urlBase)
+        return res.status(200).json(URL.toJSON(urlBase))
     }catch(err){
         console.log(err)
         return res.status(500).json({ error: 'Something went wrong' })
@@ -83,9 +75,8 @@ export const getShortUrl = async(req, res) => {
 export const deleteShortUrl = async(req, res) => {
     const {shortUrl} = req.params
     try{
-        const urlBase = await URL.findOne({ shortCode: shortUrl })
-        if(!urlBase) return res.status(404).json({ message: 'Url not found' })
-        await urlBase.deleteOne()
+        const deleted = await URL.deleteByShortCode(shortUrl)
+        if(!deleted) return res.status(404).json({ message: 'Url not found' })
         return res.status(204).send()
     }catch(err){
         console.log(err)
@@ -96,9 +87,9 @@ export const deleteShortUrl = async(req, res) => {
 export const getStats = async(req, res) => {
     const {shortUrl} = req.params
     try{
-        const urlBase = await URL.findOne({ shortCode: shortUrl })
+        const urlBase = await URL.findByShortCode(shortUrl)
         if(!urlBase) return res.status(404).json({ message: 'url not found' })
-        return res.status(200).json(urlBase.toJSON({ includeAccessCount: true }))    
+        return res.status(200).json(URL.toJSON(urlBase, { includeAccessCount: true }))
     }catch(err){
         console.log(err)
         return res.status(500).json({ error: 'Something went wrong' })

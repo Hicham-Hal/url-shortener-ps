@@ -1,32 +1,70 @@
-import mongoose from "mongoose";
+import { pool } from './lib/connectDb.js'
 
-const urlSchema = new mongoose.Schema({
-    url: {
-        type: String,
-        required: true
-    },
-    shortCode: {
-        type: String,
-        required: true
-    },
-    accessCount: {
-        type: Number,
-        default: 0
+// Convert a DB row into the JSON shape returned by the API.
+function toJSON(row, { includeAccessCount = false } = {}) {
+    if (!row) return null
+    const result = {
+        id: String(row.id),
+        url: row.url,
+        shortCode: row.short_code,
+        createdAt: row.created_at,
+        updatedAt: row.updated_at
     }
-}, { timestamps: true })
+    if (includeAccessCount) result.accessCount = row.access_count
+    return result
+}
 
-urlSchema.set('toJSON', {
-    transform: (doc, ret, options) => {
-        ret.id = ret._id.toString()
-        delete ret._id;
-        delete ret.__v;
-        if(!options.includeAccessCount){
-            delete ret.accessCount
-        }
-        return ret
+const URL = {
+    toJSON,
+
+    async create({ url, shortCode }) {
+        const { rows } = await pool.query(
+            'INSERT INTO urls (url, short_code) VALUES ($1, $2) RETURNING *',
+            [url, shortCode]
+        )
+        return rows[0]
+    },
+
+    async findByShortCode(shortCode) {
+        const { rows } = await pool.query(
+            'SELECT * FROM urls WHERE short_code = $1',
+            [shortCode]
+        )
+        return rows[0] || null
+    },
+
+    async exists(shortCode) {
+        const { rowCount } = await pool.query(
+            'SELECT 1 FROM urls WHERE short_code = $1',
+            [shortCode]
+        )
+        return rowCount > 0
+    },
+
+    async updateUrl(shortCode, url) {
+        const { rows } = await pool.query(
+            'UPDATE urls SET url = $1, updated_at = NOW() WHERE short_code = $2 RETURNING *',
+            [url, shortCode]
+        )
+        return rows[0] || null
+    },
+
+    // Atomic increment, safe under concurrent requests.
+    async incrementAccessCount(shortCode) {
+        const { rows } = await pool.query(
+            'UPDATE urls SET access_count = access_count + 1 WHERE short_code = $1 RETURNING *',
+            [shortCode]
+        )
+        return rows[0] || null
+    },
+
+    async deleteByShortCode(shortCode) {
+        const { rowCount } = await pool.query(
+            'DELETE FROM urls WHERE short_code = $1',
+            [shortCode]
+        )
+        return rowCount > 0
     }
-})
-
-const URL = mongoose.model('url', urlSchema)
+}
 
 export default URL

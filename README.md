@@ -1,6 +1,6 @@
 # URL Shortening Service
 
-A simple RESTful API for shortening long URLs, built with Node.js, Express, and MongoDB (Mongoose).
+A simple RESTful API for shortening long URLs, built with Node.js, Express, and PostgreSQL.
 
 Solution for the [roadmap.sh URL Shortening Service project](https://roadmap.sh/projects/url-shortening-service).
 
@@ -15,7 +15,7 @@ Solution for the [roadmap.sh URL Shortening Service project](https://roadmap.sh/
 ## Tech Stack
 
 - [Node.js](https://nodejs.org/) + [Express 5](https://expressjs.com/)
-- [MongoDB](https://www.mongodb.com/) + [Mongoose](https://mongoosejs.com/)
+- [PostgreSQL](https://www.postgresql.org/) + [node-postgres (pg)](https://node-postgres.com/)
 - [dotenv](https://www.npmjs.com/package/dotenv) for environment variables
 
 ## Getting Started
@@ -23,7 +23,7 @@ Solution for the [roadmap.sh URL Shortening Service project](https://roadmap.sh/
 ### Prerequisites
 
 - Node.js (v18+ recommended)
-- A MongoDB Atlas cluster (or update `lib/connectDb.js` to point at your own MongoDB instance)
+- A PostgreSQL database (local, Docker, or hosted such as Neon/Supabase/Railway)
 
 ### Installation
 
@@ -39,11 +39,20 @@ Create a `.env` file in the project root:
 
 ```env
 PORT=3000
-DB_USERNAME=your_mongodb_username
-DB_PASSWORD=your_mongodb_password
+DATABASE_URL=postgresql://user:password@localhost:5432/url_shortener
 ```
 
-`DB_USERNAME` and `DB_PASSWORD` are used to build the MongoDB Atlas connection string in `lib/connectDb.js`. `PORT` is optional and defaults to `3000`.
+Alternatively, use individual variables instead of `DATABASE_URL`:
+
+```env
+DB_HOST=localhost
+DB_PORT=5432
+DB_USERNAME=postgres
+DB_PASSWORD=your_password
+DB_NAME=url_shortener
+```
+
+The database itself must exist (`createdb url_shortener`); the `urls` table is created automatically on startup. `PORT` is optional and defaults to `3000`.
 
 ### Running the Server
 
@@ -51,7 +60,7 @@ DB_PASSWORD=your_mongodb_password
 npm start
 ```
 
-The server will start on `http://localhost:3000` (or your configured `PORT`) and connect to MongoDB.
+The server will start on `http://localhost:3000` (or your configured `PORT`) and connect to PostgreSQL.
 
 ## API Reference
 
@@ -192,8 +201,8 @@ curl -X DELETE http://localhost:3000/shorten/abc123
 .
 ├── index.js              # App entry point
 ├── lib/
-│   └── connectDb.js       # MongoDB connection setup
-├── user.model.js          # Mongoose schema/model for URLs
+│   └── connectDb.js       # PostgreSQL pool + table setup
+├── user.model.js          # SQL queries for URLs
 ├── user.controller.js     # Route handler logic
 ├── user.route.js          # Express router for /shorten
 └── package.json
